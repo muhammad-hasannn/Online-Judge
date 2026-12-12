@@ -15,8 +15,9 @@ const handleLogin = async (req, res) => {
 
     // 2. Compare both fields before deciding, so the time taken
     //    does not reveal which one was wrong
-    const usernameOk = safeEqual(username, env.ADMIN_USERNAME);
-    const passwordOk = safeEqual(password, env.ADMIN_PASSWORD);
+    const usernameOk = safeEqual(username, env.admin.username);
+    const passwordOk = safeEqual(password, env.admin.password);
+    
     if (!usernameOk || !passwordOk) {
         return res.status(401).json({
             error: { code: "INVALID_CREDENTIALS", message: "Invalid username or password." }
