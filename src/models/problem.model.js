@@ -12,7 +12,7 @@ const problemSchema = new mongoose.Schema(
             unique: true,
             trim: true,
             uppercase: true,
-            match: [/^[A-Z0-9]+$/, "Problem code can only contain letters and digits"],
+            match: [/^[A-Z]{2}[0-9]{3}$/, "Problem code can only contain letters and digits"],
             maxlength: 20
         },
 
