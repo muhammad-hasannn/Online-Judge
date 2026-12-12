@@ -16,7 +16,12 @@ app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
 });
 
-// 4. Real routes will be mounted here later, e.g. app.use("/api/problems", problemRoutes);
+// 4. Actual routes
+
+// on /admin page
+const authRoutes = require("./routes/auth.routes");
+app.use("/api/admin", authRoutes);
+
 
 // 5. Order matters: not-found handler after all routes, error handler last of all
 app.use(handleNotFound);
