@@ -1,10 +1,7 @@
-const express = require("express");
+const app = require("./src/app");
 const config = require("./src/config/env");
 
 const { connectDB, disconnectDB } = require("./src/config/db");
-
-const app = express();
-app.use(express.json());
 
 async function startServer() {
     // 1. Connect to the database first
@@ -29,3 +26,6 @@ async function startServer() {
 }
 
 startServer();
+
+
+
