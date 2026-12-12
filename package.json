@@ -1,0 +1,25 @@
+{
+  "name": "online-judge",
+  "version": "1.0.0",
+  "description": "users can submit there c++ code for the problems available on platform and get the verdict",
+  "homepage": "https://github.com/muhammad-hasannn/Online-Judge#readme",
+  "bugs": {
+    "url": "https://github.com/muhammad-hasannn/Online-Judge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muhammad-hasannn/Online-Judge.git"
+  },
+  "license": "ISC",
+  "author": "Muhammad Hasan",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongoose": "^9.13.4",
+    "nodemon": "^3.1.14"
+  }
+}
