@@ -1,0 +1,12 @@
+// 1. One place for verdict names, so the judge, the worker and the API never disagree.
+const VERDICTS = Object.freeze({
+    ACCEPTED: "Accepted",
+    WRONG_ANSWER: "Wrong Answer",
+    TIME_LIMIT_EXCEEDED: "Time Limit Exceeded",
+    MEMORY_LIMIT_EXCEEDED: "Memory Limit Exceeded", // needs Docker, not produced yet
+    RUNTIME_ERROR: "Runtime Error",
+    COMPILATION_ERROR: "Compilation Error"
+});
+
+module.exports = VERDICTS;
+
