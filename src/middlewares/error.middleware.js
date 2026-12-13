@@ -41,6 +41,12 @@ function handleError(err, req, res, next) {
         // 8. Request body bigger than the express.json() limit
         statusCode = 413;
         message = "Request body is too large";
+    } else if (err.name === "MulterError") { // addition
+        // Upload problems: file too big, unexpected field, too many files
+        statusCode = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+        message = err.code === "LIMIT_FILE_SIZE"
+            ? "Uploaded file is too large (max 2 MB per file)"
+            : `Upload error: ${err.message}`;    
     } else {
         // 9. Anything unexpected: log the real error, send a generic message
         console.error(err);
