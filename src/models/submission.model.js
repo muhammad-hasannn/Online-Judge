@@ -1,7 +1,8 @@
 const mongoose = require("mongoose");
 
-// 1. Allowed values, exported so the judge and controllers use the same strings
-const STATUSES = ["pending", "running", "completed"];
+// 1. Allowed values, exported so the judge, worker and controllers use the same strings
+//    "error" means OUR side failed (e.g. g++ missing), not the user's code
+const STATUSES = ["pending", "running", "completed", "error"];
 const VERDICTS = [
     "Accepted",
     "Wrong Answer",
@@ -36,24 +37,29 @@ const submissionSchema = new mongoose.Schema(
             maxlength: [65536, "Source code cannot exceed 64 KB"]
         },
 
-        // 5. Lifecycle: pending -> running -> completed (the worker moves it forward)
+        // 5. Lifecycle: pending -> running -> completed (or error). The worker moves it forward.
         status: {
             type: String,
             enum: STATUSES,
             default: "pending"
         },
 
-        // 6. Final result. null until the judge finishes.
+        // 6. Final result. null until the judge finishes (and stays null if status is "error").
         verdict: {
             type: String,
             enum: { values: VERDICTS, message: "Invalid verdict" },
             default: null
         },
 
-        // 7. Details filled in by the judge
+        // 7. Details filled in by the judge. Names match what judgeSubmission() returns,
+        //    except timeMs is stored as runtimeMs.
         failedTest: { type: Number, default: null },   // number of the first failing test
+        testsPassed: { type: Number, default: null },  // how many tests passed before stopping
+        totalTests: { type: Number, default: null },   // how many tests the problem has
         runtimeMs: { type: Number, default: null },    // longest runtime among tests that ran
-        compileOutput: {                               // compiler error text for Compilation Error
+
+        // 8. Compiler text for Compilation Error, or a short note ("Program printed too much output")
+        message: {
             type: String,
             default: "",
             maxlength: 4000
@@ -62,14 +68,18 @@ const submissionSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-// 8. The worker always asks: "oldest pending submission". This index makes that fast.
+// 9. The worker always asks: "oldest pending submission". This index makes that fast.
 submissionSchema.index({ status: 1, createdAt: 1 });
 
-// 9. For listing submissions of one problem, newest first
-submissionSchema.index({ problemCode: 1, createdAt: -1 });
+// 10. Global list, newest first. _id is the tie-breaker so pages never repeat or skip rows.
+submissionSchema.index({ createdAt: -1, _id: -1 });
+
+// 11. Same list filtered by one problem
+submissionSchema.index({ problemCode: 1, createdAt: -1, _id: -1 });
 
 module.exports = mongoose.model("Submission", submissionSchema);
 module.exports.STATUSES = STATUSES;
 module.exports.VERDICTS = VERDICTS;
 module.exports.LANGUAGES = LANGUAGES;
+
 

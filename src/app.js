@@ -5,6 +5,7 @@ const handleError = require("./middlewares/error.middleware");
 
 const authRoutes = require("./routes/auth.routes");
 const problemRoutes = require("./routes/problem.routes");
+const submissionRoutes = require("./routes/submission.routes");
 
 
 // 1. app.js only builds the Express app. index.js starts it.
@@ -23,6 +24,8 @@ app.get("/api/health", (req, res) => {
 app.use("/api/admin", authRoutes);
 
 app.use("/api/problems", problemRoutes);
+
+app.use("/api/submissions", submissionRoutes);
 
 
 // 5. Order matters: not-found handler after all routes, error handler last of all
