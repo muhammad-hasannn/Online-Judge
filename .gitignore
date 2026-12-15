@@ -48,3 +48,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+
+# files to check if docker running code properly
+scratch/
