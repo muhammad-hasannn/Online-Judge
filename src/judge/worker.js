@@ -2,6 +2,13 @@ const Submission = require("../models/submission.model");
 const Problem = require("../models/problem.model");
 const { judgeSubmission } = require("./judge");
 
+const env = require("../config/env");
+const localSandbox = require("./localSandbox");
+const dockerSandbox = require("./dockerSandbox");
+
+// New addition after docker: Chosen once at startup from the SANDBOX setting in .env
+const sandbox = env.sandbox === "docker" ? dockerSandbox : localSandbox;
+
 // 1. How long to wait before checking again when there is nothing to judge
 const POLL_INTERVAL_MS = 1000;
 
@@ -54,9 +61,9 @@ async function markError(submissionId) {
 // 7. Judge one claimed submission and save the result
 async function processSubmission(submission) {
     try {
-        // 8. The judge needs the time limit, which lives on the Problem
+                // 8. The judge needs the limits, which live on the Problem
         const problem = await Problem.findOne({ code: submission.problemCode })
-            .select("timeLimitMs")
+            .select("timeLimitMs memoryLimitMB") 
             .lean();
         if (!problem) {
             console.error(`Submission ${submission._id}: problem ${submission.problemCode} not found`);
@@ -65,11 +72,15 @@ async function processSubmission(submission) {
         }
 
         // 9. Run the judge (it compiles, runs every test, stops at the first failure)
-        const result = await judgeSubmission({
-            code: submission.sourceCode,
-            problemCode: submission.problemCode,
-            timeLimitMs: problem.timeLimitMs
-        });
+        const result = await judgeSubmission(
+            {
+                code: submission.sourceCode,
+                problemCode: submission.problemCode,
+                timeLimitMs: problem.timeLimitMs,
+                memoryLimitMB: problem.memoryLimitMB // <- and here
+            },
+            sandbox
+        );
 
         // 10. Save the result. The only rename is timeMs -> runtimeMs.
         await Submission.updateOne(
@@ -98,7 +109,7 @@ async function processSubmission(submission) {
 // 12. The main loop: claim, judge, repeat. Sleeps only when there is nothing to do.
 async function runWorker() {
     await recoverStuckSubmissions();
-    console.log("Worker started, waiting for submissions...");
+        console.log(`Worker started (sandbox: ${env.sandbox}), waiting for submissions...`);
 
     while (!stopping) {
         let submission;

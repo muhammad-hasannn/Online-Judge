@@ -3,7 +3,7 @@ const VERDICTS = Object.freeze({
     ACCEPTED: "Accepted",
     WRONG_ANSWER: "Wrong Answer",
     TIME_LIMIT_EXCEEDED: "Time Limit Exceeded",
-    MEMORY_LIMIT_EXCEEDED: "Memory Limit Exceeded", // needs Docker, not produced yet
+    MEMORY_LIMIT_EXCEEDED: "Memory Limit Exceeded", // produced by dockerSandbox (exit code 137 without our timeout)
     RUNTIME_ERROR: "Runtime Error",
     COMPILATION_ERROR: "Compilation Error"
 });

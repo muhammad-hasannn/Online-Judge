@@ -13,7 +13,7 @@ const MAX_OUTPUT_BYTES = 4 * 1024 * 1024; // a program may print at most 4 MB pe
 //    { verdict, failedTest, testsPassed, totalTests, timeMs, message }
 //    failedTest is the 1-based number across samples then hidden tests (null if none failed).
 //    It throws only for OUR problems (g++ missing, test files missing), never for bad user code.
-async function judgeSubmission({ code, problemCode, timeLimitMs }, sandbox = localSandbox) {
+async function judgeSubmission({ code, problemCode, timeLimitMs, memoryLimitMB }, sandbox = localSandbox) {
     // 2. Every submission gets its own folder, so two users never share a main.cpp
     const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "judge-"));
 
@@ -34,6 +34,7 @@ async function judgeSubmission({ code, problemCode, timeLimitMs }, sandbox = loc
             const test = tests[i];
             const run = await sandbox.run(workDir, test.input, {
                 timeLimitMs,
+                memoryLimitMB,
                 maxOutputBytes: MAX_OUTPUT_BYTES
             });
             slowestMs = Math.max(slowestMs, run.timedOut ? timeLimitMs : run.timeMs);
@@ -47,8 +48,10 @@ async function judgeSubmission({ code, problemCode, timeLimitMs }, sandbox = loc
                     message
                 });
 
+            
             if (run.timedOut) return fail(VERDICTS.TIME_LIMIT_EXCEEDED);
             if (run.outputExceeded) return fail(VERDICTS.RUNTIME_ERROR, "Program printed too much output");
+            if (run.memoryExceeded) return fail(VERDICTS.MEMORY_LIMIT_EXCEEDED);
             if (run.exitCode !== 0) return fail(VERDICTS.RUNTIME_ERROR, "Program crashed or returned a non-zero exit code");
             if (!compareOutput(run.stdout, test.expected)) return fail(VERDICTS.WRONG_ANSWER);
         }
