@@ -1,5 +1,8 @@
 const express = require("express");
 
+const cors = require("cors");
+const config = require("./config/env");
+
 const handleNotFound = require("./middlewares/notFound.middleware");
 const handleError = require("./middlewares/error.middleware");
 
@@ -10,6 +13,9 @@ const submissionRoutes = require("./routes/submission.routes");
 
 // 1. app.js only builds the Express app. index.js starts it.
 const app = express();
+
+// CORS first, so even error responses carry the headers and the browser can read them
+app.use(cors({ origin: config.frontendOrigins }));
 
 // 2. Body parser. The limit is generous because admins will upload test files as JSON later.
 app.use(express.json({ limit: "5mb" }));

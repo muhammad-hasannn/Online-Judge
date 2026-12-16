@@ -90,7 +90,7 @@ async function compile(workDir) {
     return { ok: true, message: "" };
 }
 
-async function run(workDir, input, { timeLimitMs, maxOutputBytes, memoryLimitMb = DEFAULT_MEMORY_MB }) {
+async function run(workDir, input, { timeLimitMs, maxOutputBytes, memoryLimitMb: memoryLimitMB = DEFAULT_MEMORY_MB }) {
     const name = newContainerName();
 
     const result = await runProcess({
@@ -98,7 +98,7 @@ async function run(workDir, input, { timeLimitMs, maxOutputBytes, memoryLimitMb 
         args: [
             "run", "--rm", "-i", "--name", name,
             "--network", "none",
-            "--memory", `${memoryLimitMb}m`, "--memory-swap", `${memoryLimitMb}m`,
+            "--memory", `${memoryLimitMB}m`, "--memory-swap", `${memoryLimitMB}m`,
             "--cpus", "1", "--pids-limit", "64",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--read-only",

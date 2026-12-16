@@ -2,6 +2,7 @@
 // Example: node src/judge/try-judge.js solutions/sum.cpp AB101 1000
 const fs = require("fs/promises");
 const { judgeSubmission } = require("./judge");
+const localSandbox = require("./localSandbox");
 
 async function main() {
     const [file, problemCode, limit] = process.argv.slice(2);
@@ -15,7 +16,9 @@ async function main() {
         code,
         problemCode: problemCode.toUpperCase(),
         timeLimitMs: Number(limit) || 1000
-    });
+    },
+    localSandbox
+);
     console.log(result);
 }
 

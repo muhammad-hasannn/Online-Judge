@@ -27,7 +27,7 @@ async function main() {
             const result = await dockerSandbox.run(workDir, "2 3\n", {
                 timeLimitMs: 10000,
                 maxOutputBytes: 4 * 1024 * 1024,
-                memoryLimitMb: 256
+                memoryLimitMB: 256
             });
             console.log(`run ${i}:`, result, `(${Date.now() - t} ms wall)`);
         }

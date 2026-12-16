@@ -5,7 +5,7 @@ const path = require("path");
 const VERDICTS = require("./verdicts");
 const { compareOutput } = require("./checker");
 const { loadTests } = require("./testLoader");
-const localSandbox = require("./localSandbox");
+
 
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024; // a program may print at most 4 MB per test
 
@@ -14,6 +14,12 @@ const MAX_OUTPUT_BYTES = 4 * 1024 * 1024; // a program may print at most 4 MB pe
 //    failedTest is the 1-based number across samples then hidden tests (null if none failed).
 //    It throws only for OUR problems (g++ missing, test files missing), never for bad user code.
 async function judgeSubmission({ code, problemCode, timeLimitMs, memoryLimitMB }, sandbox = localSandbox) {
+    
+    // No default sandbox on purpose: the caller must choose one explicitly
+    if (!sandbox || typeof sandbox.compile !== "function" || typeof sandbox.run !== "function") {
+        throw new Error("judgeSubmission needs a sandbox with compile() and run()");
+    }
+    
     // 2. Every submission gets its own folder, so two users never share a main.cpp
     const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "judge-"));
 
