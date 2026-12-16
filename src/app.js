@@ -3,12 +3,13 @@ const express = require("express");
 const cors = require("cors");
 const config = require("./config/env");
 
-const handleNotFound = require("./middlewares/notFound.middleware");
-const handleError = require("./middlewares/error.middleware");
-
 const authRoutes = require("./routes/auth.routes");
 const problemRoutes = require("./routes/problem.routes");
 const submissionRoutes = require("./routes/submission.routes");
+const announcementRoutes = require("./routes/announcement.routes");
+
+const handleNotFound = require("./middlewares/notFound.middleware");
+const handleError = require("./middlewares/error.middleware");
 
 
 // 1. app.js only builds the Express app. index.js starts it.
@@ -32,6 +33,8 @@ app.use("/api/admin", authRoutes);
 app.use("/api/problems", problemRoutes);
 
 app.use("/api/submissions", submissionRoutes);
+
+app.use("/api/announcements", announcementRoutes);
 
 
 // 5. Order matters: not-found handler after all routes, error handler last of all
