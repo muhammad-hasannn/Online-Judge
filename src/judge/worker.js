@@ -1,3 +1,8 @@
+/**
+ * worker.js is the judge's main loop. It claims the oldest pending submission, loads the problem limits, calls
+ * judgeSubmission, and saves the result. It also contains recoverStuckSubmissions, runWorker and stopWorker.
+ */
+
 const Submission = require("../models/submission.model");
 const Problem = require("../models/problem.model");
 const { judgeSubmission } = require("./judge");

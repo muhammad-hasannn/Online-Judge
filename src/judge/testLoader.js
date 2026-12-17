@@ -1,3 +1,8 @@
+/**
+ * testLoader.js reads the test files from src/testcases/<CODE>/. Samples come first, then hidden tests, in
+ * numeric order.
+ */
+
 const fs = require("fs/promises");
 const path = require("path");
 

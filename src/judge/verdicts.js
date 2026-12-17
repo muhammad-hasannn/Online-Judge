@@ -1,3 +1,7 @@
+/**
+ * verdicts.js holds the list of verdict names in one place, so no other file hard-codes strings like "Wrong Answer"
+ */
+
 // One place for verdict names... so the judge, the worker and the API never disagree.
 const VERDICTS = Object.freeze({
     ACCEPTED: "Accepted",

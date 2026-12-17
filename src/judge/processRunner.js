@@ -1,3 +1,8 @@
+/**
+ * processRunner.js is the low-level helper that starts a child process. It feeds stdin, enforces the timeout and
+ * output cap, and reports exit code, signal and timing.
+ */
+
 const { spawn } = require("child_process");
 
 const MAX_STDERR_BYTES = 64 * 1024;

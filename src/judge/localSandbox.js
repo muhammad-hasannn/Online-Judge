@@ -1,4 +1,10 @@
 /**
+ * localSandbox.js implements the same two functions by running g++ directly on your machine, with no isolation.
+ * It exists for development, and env.js blocks it in production.
+ */
+
+
+/**
  * A "sandbox" is any object with these two functions:
  *    compile(workDir)                    -> { ok, message }
  *    run(workDir, input, limits)         -> { exitCode, signal, stdout, timedOut, outputExceeded, timeMs }

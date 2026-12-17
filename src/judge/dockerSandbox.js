@@ -1,4 +1,8 @@
 /**
+ * dockerSandbox.js implements compile and run using docker run with the isolation flags. This is the real sandbox.
+ */
+
+/**
  * Same contract as localSandbox.js:
  *    compile(workDir)                    -> { ok, message }
  *    run(workDir, input, limits)         -> { exitCode, signal, stdout, timedOut,

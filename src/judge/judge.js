@@ -1,3 +1,9 @@
+/**
+ * judge.js is the judge's core logic for one submission. It creates the temp folder, compiles, loads the tests,
+ * runs them one by one, decides the verdict, and cleans up. It does not know whether the sandbox is Docker or
+ * local, because the sandbox is passed in.
+ */
+
 const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
