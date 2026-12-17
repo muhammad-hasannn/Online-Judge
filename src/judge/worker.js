@@ -9,23 +9,25 @@ const dockerSandbox = require("./dockerSandbox");
 // New addition after docker: Chosen once at startup from the SANDBOX setting in .env
 const sandbox = env.sandbox === "docker" ? dockerSandbox : localSandbox;
 
-// 1. How long to wait before checking again when there is nothing to judge
+// How long to wait before checking again when there is nothing to judge
 const POLL_INTERVAL_MS = 1000;
 
-// 2. Shown to the public when OUR side fails. The real reason goes to the console only.
+// Shown to the public when OUR side fails. The real reason goes to the console only.
 const INTERNAL_ERROR_MESSAGE = "Internal judge error. Please try again later.";
 
 let stopping = false;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// 3. Tells the loop to stop after the submission it is judging right now
+// Tells the loop to stop after the submission it is judging right now
 function stopWorker() {
     stopping = true;
 }
 
-// 4. Crash recovery. If the worker died mid-judging, that submission is stuck on "running" forever.
-//    On startup we put them back to "pending". This is safe because there is exactly ONE worker.
+/**
+ * Crash recovery. If the worker died mid-judging, that submission is stuck on "running" forever.
+ * On startup we put them back to "pending". This is safe because there is exactly ONE worker.
+ */
 async function recoverStuckSubmissions() {
     const result = await Submission.updateMany(
         { status: "running" },
@@ -36,8 +38,10 @@ async function recoverStuckSubmissions() {
     }
 }
 
-// 5. Claim the oldest pending submission. Finding it and marking it "running" happen in ONE
-//    atomic database operation, so two workers could never take the same submission.
+/**
+ * Claim the oldest pending submission. Finding it and marking it "running" happen in ONE
+ * atomic database operation, so two workers could never take the same submission.
+ */
 function claimNextSubmission() {
     return Submission.findOneAndUpdate(
         { status: "pending" },
@@ -46,7 +50,7 @@ function claimNextSubmission() {
     );
 }
 
-// 6. Our side failed (not the user's code): status "error", no verdict
+// server side failed (not the user's code): status "error", no verdict
 async function markError(submissionId) {
     try {
         await Submission.updateOne(
@@ -58,10 +62,11 @@ async function markError(submissionId) {
     }
 }
 
-// 7. Judge one claimed submission and save the result
+// Judge one claimed submission and save the result
 async function processSubmission(submission) {
     try {
-                // 8. The judge needs the limits, which live on the Problem
+        
+        // The judge needs the limits, which live on the Problem
         const problem = await Problem.findOne({ code: submission.problemCode })
             .select("timeLimitMs memoryLimitMB") 
             .lean();
@@ -71,7 +76,7 @@ async function processSubmission(submission) {
             return;
         }
 
-        // 9. Run the judge (it compiles, runs every test, stops at the first failure)
+        // Run the judge (it compiles, runs every test, stops at the first failure)
         const result = await judgeSubmission(
             {
                 code: submission.sourceCode,
@@ -82,7 +87,7 @@ async function processSubmission(submission) {
             sandbox
         );
 
-        // 10. Save the result. The only rename is timeMs -> runtimeMs.
+        // Save the result. The only rename is timeMs -> runtimeMs.
         await Submission.updateOne(
             { _id: submission._id },
             {
@@ -99,14 +104,16 @@ async function processSubmission(submission) {
             { runValidators: true }
         );
         console.log(`Submission ${submission._id}: ${result.verdict}`);
-    } catch (err) {
-        // 11. Anything unexpected (g++ missing, testcase files missing, DB hiccup)
+
+    } 
+    catch (err) {
+        // Anything unexpected (g++ missing, testcase files missing, DB hiccup)
         console.error(`Submission ${submission._id} failed:`, err);
         await markError(submission._id);
     }
 }
 
-// 12. The main loop: claim, judge, repeat. Sleeps only when there is nothing to do.
+// The main loop: claim, judge, repeat. Sleeps only when there is nothing to do.
 async function runWorker() {
     await recoverStuckSubmissions();
         console.log(`Worker started (sandbox: ${env.sandbox}), waiting for submissions...`);
@@ -131,5 +138,4 @@ async function runWorker() {
 }
 
 module.exports = { runWorker, stopWorker };
-
 

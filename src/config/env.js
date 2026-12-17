@@ -9,14 +9,14 @@ for (const key of required) {
     }
 }
 
-// 1. Which sandbox the worker uses. Defaults to docker so a missing line in .env is safe.
+// Which sandbox the worker uses. Defaults to docker so a missing line in .env is safe.
 const sandbox = process.env.SANDBOX || "docker";
 if (!["local", "docker"].includes(sandbox)) {
     console.error(`Invalid SANDBOX value "${sandbox}". Use "local" or "docker".`);
     process.exit(1);
 }
 
-// 2. The local sandbox has no isolation, so it is for development only
+// The local sandbox has no isolation, so it is for development only
 if (sandbox === "local" && process.env.NODE_ENV === "production") {
     console.error('SANDBOX="local" runs submitted code with no isolation and is not allowed in production.');
     process.exit(1);

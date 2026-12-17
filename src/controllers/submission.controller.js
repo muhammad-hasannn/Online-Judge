@@ -4,26 +4,28 @@ const ApiError = require("../utils/ApiError");
 
 const { LANGUAGES } = Submission;
 
-// 1. A MongoDB ObjectId is exactly 24 hex characters
+// A MongoDB ObjectId is exactly 24 hex characters
 const ID_PATTERN = /^[0-9a-f]{24}$/i;
 
-// 2. Pagination defaults for the global list
+// Pagination defaults for the global list
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
-// 3. The list view is lean on purpose: no source code and no message (up to 4000 chars per row)
+// The list view is lean on purpose: no source code and no message (up to 4000 chars per row)
 const LIST_FIELDS =
     "problemCode language status verdict failedTest testsPassed totalTests runtimeMs createdAt";
 
-// 4. Shape sent to the client: _id becomes id, Mongo internals and the source code are removed.
-//    Source code is never returned by any endpoint.
+/**
+ * shape sent to the client: _id becomes id, Mongo internals and the source code are removed.
+ * source code is never returned by any endpoint.
+ */
 function toPublicSubmission(doc) {
     const { _id, __v, sourceCode, ...fields } = doc;
     return { id: _id, ...fields };
 }
 
-// 5. Reads a query-string number such as ?page=2. Missing means "use the fallback".
+// Reads a query-string number such as ?page=2. Missing means "use the fallback".
 function parseQueryNumber(value, fallback, name, max = Number.MAX_SAFE_INTEGER) {
     if (value === undefined) return fallback;
 
@@ -35,23 +37,28 @@ function parseQueryNumber(value, fallback, name, max = Number.MAX_SAFE_INTEGER) 
     return Math.min(number, max);
 }
 
-// POST /api/submissions  (public)
+/**
+ * path: /api/submissions
+ * req type: POST
+ * 
+ * (public)
+ */
 const handleCreateSubmission = async (req, res) => {
     const body = req.body || {};
 
-    // 1. Problem code: normalised like everywhere else (trim + uppercase)
+    // Problem code: normalised like everywhere else (trim + uppercase)
     const problemCode =
         typeof body.problemCode === "string" ? body.problemCode.trim().toUpperCase() : "";
     if (problemCode === "") {
         throw new ApiError(400, "Problem code is required");
     }
 
-    // 2. Source code must be a non-empty string (the 64 KB cap is checked by the schema)
+    // Source code must be a non-empty string (the 64 KB cap is checked by the schema)
     if (typeof body.sourceCode !== "string" || body.sourceCode.trim() === "") {
         throw new ApiError(400, "Source code is required and cannot be empty");
     }
 
-    // 3. Language is optional and defaults to cpp17, but if sent it must be supported
+    // Language is optional and defaults to cpp17, but if sent it must be supported
     const data = { problemCode, sourceCode: body.sourceCode };
     if (body.language !== undefined) {
         if (!LANGUAGES.includes(body.language)) {
@@ -60,22 +67,27 @@ const handleCreateSubmission = async (req, res) => {
         data.language = body.language;
     }
 
-    // 4. The problem must exist before we accept a submission for it
-    if (!(await Problem.exists({ code: problemCode }))) {
+    // The problem must exist before we accept a submission for it
+    if ( !(await Problem.exists( { code: problemCode } )) ) {
         throw new ApiError(404, "Problem not found");
     }
 
-    // 5. Save as "pending" and return at once. The worker judges it later.
+    // Save as "pending" and return at once. The worker judges it later.
     const submission = await Submission.create(data);
 
     res.status(201).json({ submission: toPublicSubmission(submission.toObject()) });
 };
 
-// GET /api/submissions/:id  (public) - the frontend polls this until a verdict appears
+/**
+ * path: /api/submissions/:id
+ * req type: GET
+ * 
+ * (public) - the frontend polls this until a verdict appears
+ */
 const handleGetSubmission = async (req, res) => {
     const { id } = req.params;
 
-    // 1. A malformed id cannot match anything, so it is simply "not found"
+    // A malformed id cannot match anything, so it is simply "not found"
     if (!ID_PATTERN.test(id)) {
         throw new ApiError(404, "Submission not found");
     }
@@ -88,9 +100,15 @@ const handleGetSubmission = async (req, res) => {
     res.json({ submission: toPublicSubmission(submission) });
 };
 
-// GET /api/submissions?page=1&limit=20&problemCode=AB101  (public) - global list, newest first
+/**
+ * path: /api/submissions?page=1&limit=20&problemCode=AB101
+ * req type: GET
+ * 
+ * (public) - global list, newest first  
+ */
 const handleListSubmissions = async (req, res) => {
-    // 1. Read and check the query string
+
+    // read and check the query string
     const page = parseQueryNumber(req.query.page, DEFAULT_PAGE, "page");
     const limit = parseQueryNumber(req.query.limit, DEFAULT_LIMIT, "limit", MAX_LIMIT);
 
@@ -102,7 +120,7 @@ const handleListSubmissions = async (req, res) => {
         filter.problemCode = req.query.problemCode.trim().toUpperCase();
     }
 
-    // 2. Fetch one page and the total count together
+    // Fetch one page and the total count together
     const [submissions, total] = await Promise.all([
         Submission.find(filter)
             .sort({ createdAt: -1, _id: -1 })

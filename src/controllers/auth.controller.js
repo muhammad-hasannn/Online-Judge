@@ -4,8 +4,14 @@ const { generateToken, hashToken, safeEqual } = require("../utils/token");
 
 const SESSION_HOURS = 12;
 
+/**
+ * path: /api/admin/login
+ * req type: POST
+ * 
+ */
 const handleLogin = async (req, res) => {
-    // 1. Read and validate the body (req.body can be undefined if no JSON was sent)
+
+    // Read and validate the body (req.body can be undefined if no JSON was sent)
     const { username, password } = req.body || {};
     if (typeof username !== "string" || typeof password !== "string" || !username || !password) {
         return res.status(400).json({
@@ -13,8 +19,7 @@ const handleLogin = async (req, res) => {
         });
     }
 
-    // 2. Compare both fields before deciding, so the time taken
-    //    does not reveal which one was wrong
+    // Compare both fields before deciding, so the time taken does not reveal which one was wrong
     const usernameOk = safeEqual(username, env.admin.username);
     const passwordOk = safeEqual(password, env.admin.password);
     
@@ -24,23 +29,33 @@ const handleLogin = async (req, res) => {
         });
     }
 
-    // 3. Create the token and save only its hash
+    // Create the token and save only its hash
     const token = generateToken();
     const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
     await AdminSession.create({ tokenHash: hashToken(token), expiresAt });
 
-    // 4. The raw token is sent only this once
+    // The raw token is sent only this once
     return res.status(200).json({ token, expiresAt });
 };
 
+/**
+ * path: /api/admin/logout
+ * req type: POST
+ * 
+ */
 const handleLogout = async (req, res) => {
-    // 1. requireAdmin already found the session, so just delete it
+    // requireAdmin already found the session, so just delete it
     await AdminSession.deleteOne({ _id: req.adminSession._id });
     return res.status(200).json({ message: "Logged out." });
 };
 
+/**
+ * path: /api/admin/me
+ * req type: GET
+ * 
+ */
 const handleMe = async (req, res) => {
-    // 1. Lets the frontend check "am I still logged in?" when the page loads
+    // Lets the frontend check "am I still logged in?" when the page loads
     return res.status(200).json({
         role: "admin",
         expiresAt: req.adminSession.expiresAt

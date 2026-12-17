@@ -3,32 +3,37 @@ const path = require("path");
 const crypto = require("crypto");
 const ApiError = require("./ApiError");
 
-// 1. Layout on disk: src/testcases/<code>/{sample,hidden}/{input,output}/N.txt
+// Layout on disk: src/testcases/<code>/{sample,hidden}/{input,output}/N.txt
+
 const TESTCASES_DIR = path.join(__dirname, "..", "testcases");
-const SEPARATOR = "#####"; // a line containing only this splits one test from the next
-const SAMPLE_COUNT = 2;    // tests 1-2 are samples, test 3 onward are hidden
+const SEPARATOR = "#####"; 
+const SAMPLE_COUNT = 2;
 const MIN_TESTS = 3;
 
-// 2. Turns one uploaded .txt file into a list of test strings.
-//    `label` ("inputs" or "outputs") is only used in error messages.
+/**
+ * turns one uploaded .txt file into a list of test strings.
+ * `label` ("inputs" or "outputs") is only used in error messages.
+ */
 function parseTests(buffer, label) {
-    // 3. Drop the BOM (Windows Notepad adds one) and normalise \r\n to \n
+    
+    // Drop the BOM (Windows Notepad adds one) and normalise \r\n to \n
     const text = buffer.toString("utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
-    // 4. Walk line by line; a whole-line "#####" closes the current test
+    // Walk line by line; a whole-line "#####" closes the current test
     const chunks = [];
     let current = [];
     for (const line of text.split("\n")) {
         if (line.trim() === SEPARATOR) {
             chunks.push(current);
             current = [];
-        } else {
+        }
+        else {
             current.push(line);
         }
     }
     chunks.push(current);
 
-    // 5. Strip blank lines around each test, reject empty ones, end each test with one "\n"
+    // Strip blank lines around each test, reject empty ones, end each test with one "\n"
     return chunks.map((lines, i) => {
         const body = lines.join("\n").replace(/^\n+|\n+$/g, "");
         if (body.trim() === "") {
@@ -41,7 +46,7 @@ function parseTests(buffer, label) {
     });
 }
 
-// 6. Checks the two lists belong together and there are enough tests
+// Checks the two lists belong together and there are enough tests
 function validateTestPair(inputs, outputs) {
     if (inputs.length !== outputs.length) {
         throw new ApiError(
@@ -57,8 +62,10 @@ function validateTestPair(inputs, outputs) {
     }
 }
 
-// 7. All-or-nothing on disk: build the whole folder under a temporary name,
-//    then rename it into place. A crash halfway never leaves a half-written <code> folder.
+/**
+ * All-or-nothing on disk: build the whole folder under a temporary name,
+ * then rename it into place. A crash halfway never leaves a half-written <code> folder.
+ */
 async function writeTestcaseFolder(code, inputs, outputs) {
     const finalDir = path.join(TESTCASES_DIR, code);
     const tmpDir = path.join(TESTCASES_DIR, `.tmp-${code}-${crypto.randomBytes(4).toString("hex")}`);
@@ -77,8 +84,8 @@ async function writeTestcaseFolder(code, inputs, outputs) {
             }
         }
 
-        // 8. An old folder here means leftovers (the caller already checked the database
-        //    has no such problem), e.g. the empty placeholder files. Replace it.
+        // An old folder here means leftovers (the caller already checked the database  has no such problem),
+        // e.g. the empty placeholder files. Replace it.
         await fs.rm(finalDir, { recursive: true, force: true });
         await fs.rename(tmpDir, finalDir);
     } catch (err) {
@@ -91,7 +98,7 @@ async function removeTestcaseFolder(code) {
     await fs.rm(path.join(TESTCASES_DIR, code), { recursive: true, force: true });
 }
 
-// 9. Reads ONLY the sample folder. Nothing in here ever touches hidden/.
+// Reads ONLY the sample folder
 async function readSamples(code) {
     const inputDir = path.join(TESTCASES_DIR, code, "sample", "input");
     const outputDir = path.join(TESTCASES_DIR, code, "sample", "output");

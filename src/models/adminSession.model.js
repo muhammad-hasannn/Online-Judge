@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-// 1. Only the hash of the token is stored, never the raw token
+// Only the hash of the token is stored, never the raw token
 const adminSessionSchema = new mongoose.Schema(
     {
         tokenHash: { type: String, required: true, unique: true },
@@ -9,12 +9,16 @@ const adminSessionSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-// 2. TTL index: MongoDB deletes the document once expiresAt has passed
-//    (it checks about once a minute, so we also check expiresAt ourselves)
+/**
+ * TTL index: Time-to-Live index is a database index that automatically deletes records after a set period—or
+ * at a specific expiration timestamp
+ * 
+ * MongoDB deletes the document once expiresAt has passed
+ * (it checks about once a minute, so we also check expiresAt ourselves)
+ */
 adminSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("AdminSession", adminSessionSchema);
-
 
 
 /**
@@ -30,5 +34,4 @@ module.exports = mongoose.model("AdminSession", adminSessionSchema);
  * 4. On every later admin request, the frontend sends Authorization: Bearer <token>. The requireAdmin middleware
  *    hashes the token, looks it up and checks that it hasn't expired.
  */
-
 

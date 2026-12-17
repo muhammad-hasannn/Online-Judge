@@ -9,7 +9,7 @@ async function startServer() {
         await connectDB();
     } catch (err) {
         console.error("Failed to connect to MongoDB:", err.message);
-        process.exit(1);
+        process.exit(1); // immediately terminating the program, and telling the OS that it ended with error
     }
 
     // 2. Then start accepting requests
@@ -26,6 +26,4 @@ async function startServer() {
 }
 
 startServer();
-
-
 

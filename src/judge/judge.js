@@ -9,30 +9,34 @@ const { loadTests } = require("./testLoader");
 
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024; // a program may print at most 4 MB per test
 
-// 1. Judges one submission from start to finish and returns a plain result object:
-//    { verdict, failedTest, testsPassed, totalTests, timeMs, message }
-//    failedTest is the 1-based number across samples then hidden tests (null if none failed).
-//    It throws only for OUR problems (g++ missing, test files missing), never for bad user code.
+/**
+ * Judges one submission from start to finish and returns a plain result object:
+ * 
+ * { verdict, failedTest, testsPassed, totalTests, timeMs, message }
+ * 
+ * failedTest is the 1-based number across samples then hidden tests (null if none failed)
+ * It throws only for OUR problems (g++ missing, test files missing), never for bad user code
+ */
 async function judgeSubmission({ code, problemCode, timeLimitMs, memoryLimitMB }, sandbox = localSandbox) {
     
-    // No default sandbox on purpose: the caller must choose one explicitly
+    // no default sandbox on purpose: the caller must choose one explicitly
     if (!sandbox || typeof sandbox.compile !== "function" || typeof sandbox.run !== "function") {
         throw new Error("judgeSubmission needs a sandbox with compile() and run()");
     }
     
-    // 2. Every submission gets its own folder, so two users never share a main.cpp
+    // Every submission gets its own folder, so two users never share a main.cpp
     const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "judge-"));
 
     try {
         await fs.writeFile(path.join(workDir, "main.cpp"), code);
 
-        // 3. Compile. A failure is the user's fault: Compilation Error plus the compiler text.
+        // first compile. A failure is the user's fault: Compilation Error plus the compiler text.
         const compiled = await sandbox.compile(workDir);
         if (!compiled.ok) {
             return buildResult(VERDICTS.COMPILATION_ERROR, { message: compiled.message });
         }
 
-        // 4. Run every test in order, stop at the first failure
+        // run every test in order, stop at the first failure
         const tests = await loadTests(problemCode);
         let slowestMs = 0;
 
@@ -68,7 +72,7 @@ async function judgeSubmission({ code, problemCode, timeLimitMs, memoryLimitMB }
             timeMs: slowestMs
         });
     } finally {
-        // 5. Always clean up. Retries help on Windows, where a just-killed .exe can stay locked briefly.
+        // Always clean up. Retries help on Windows, where a just-killed .exe can stay locked briefly.
         await fs.rm(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
 }

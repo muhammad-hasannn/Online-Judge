@@ -1,12 +1,15 @@
+/**
+ * Same contract as localSandbox.js:
+ *    compile(workDir)                    -> { ok, message }
+ *    run(workDir, input, limits)         -> { exitCode, signal, stdout, timedOut,
+ *                                                  outputExceeded, memoryExceeded, timeMs }
+ * 
+ * The only difference is that g++ and the user's program run inside a throwaway
+ * Docker container (image "judge-cpp") instead of directly on this machine. 
+ */
+
 const crypto = require("crypto");
 const { runProcess } = require("./processRunner");
-
-// 1. Same contract as localSandbox.js:
-//      compile(workDir)                    -> { ok, message }
-//      run(workDir, input, limits)         -> { exitCode, signal, stdout, timedOut,
-//                                               outputExceeded, memoryExceeded, timeMs }
-//    The only difference is that g++ and the user's program run inside a throwaway
-//    Docker container (image "judge-cpp") instead of directly on this machine.
 
 const IMAGE = "judge-cpp";
 const CONTAINER_DIR = "/sandbox";
@@ -19,24 +22,30 @@ const DEFAULT_MEMORY_MB = 256;
 const STARTUP_GRACE_MS = 1500; // extra wall-clock time allowed for docker to start the container
 const TIME_MARKER = "__JUDGE_TIME_MS__=";
 
-// 2. Runs inside the container. It measures only the user's program, not docker startup.
-//    The program's own stderr is discarded so the marker is the only thing we read from it.
+
+/**
+ * Runs inside the container. It measures only the user's program, not docker startup.
+ * The program's own stderr is discarded so the marker is the only thing we read from it.
+ */
 const RUN_SCRIPT =
     'start=$(date +%s%N); ./main 2>/dev/null; code=$?; end=$(date +%s%N); ' +
     `echo "${TIME_MARKER}$(( (end - start) / 1000000 ))" >&2; exit $code`;
 
-// 3. A unique name per container, so we can kill exactly this one later
+
+// A unique name per container, so we can kill exactly this one later
 function newContainerName() {
     return `judge-${crypto.randomBytes(8).toString("hex")}`;
 }
 
-// 4. --mount instead of -v, because a Windows path contains a colon that -v can misread
+// --mount instead of -v, because a Windows path contains a colon that -v can misread
 function mountArg(workDir, readOnly) {
     return `type=bind,source=${workDir},target=${CONTAINER_DIR}${readOnly ? ",readonly" : ""}`;
 }
 
-// 5. Killing the "docker" command does not stop the container, so we kill it by name.
-//    Errors are ignored: the container may already be gone.
+/**
+ * Killing the "docker" command does not stop the container, so we kill it by name.
+ * Errors are ignored: the container may already be gone.
+ */
 async function killContainer(name) {
     try {
         await runProcess({
@@ -50,7 +59,7 @@ async function killContainer(name) {
     }
 }
 
-// 6. Exit code 125 is what the docker command itself returns when it fails
+// Exit code 125 is what the docker command itself returns when it fails
 function throwIfDockerFailed(result) {
     if (result.exitCode === 125 && !result.timedOut && !result.outputExceeded) {
         throw new Error(`Docker failed: ${result.stderr.trim() || "no details"}`);
@@ -84,7 +93,7 @@ async function compile(workDir) {
     throwIfDockerFailed(result);
 
     if (result.exitCode !== 0) {
-        // Paths are already relative (main.cpp:3:5: ...), so no cleaning is needed here
+        // paths are already relative (main.cpp:3:5: ...), so no cleaning is needed here
         return { ok: false, message: result.stderr.trim().slice(0, MAX_COMPILER_MESSAGE) };
     }
     return { ok: true, message: "" };
@@ -112,20 +121,20 @@ async function run(workDir, input, { timeLimitMs, maxOutputBytes, memoryLimitMb:
         maxOutputBytes
     });
 
-    // 7. If we had to kill the docker command, the container is probably still running
+    // If we had to kill the docker command, the container is probably still running
     const weKilledIt = result.timedOut || result.outputExceeded;
     if (weKilledIt) await killContainer(name);
 
-    // 8. Read the time measured inside the container (missing if the program was killed)
+    // Read the time measured inside the container (missing if the program was killed)
     const match = result.stderr.match(new RegExp(`${TIME_MARKER}(\\d+)\\s*$`));
     const measuredMs = match ? Number(match[1]) : null;
 
     if (measuredMs === null) throwIfDockerFailed(result);
 
-    // 9. Time Limit Exceeded if our safety timer fired, or the program finished but was too slow
+    // Time Limit Exceeded if our safety timer fired, or the program finished but was too slow
     const timedOut = result.timedOut || (measuredMs !== null && measuredMs > timeLimitMs);
 
-    // 10. Exit code 137 = killed by signal 9. If it was not us, the memory limit did it.
+    // Exit code 137 = killed by signal 9. If it was not us, the memory limit did it.
     const memoryExceeded = !timedOut && !result.outputExceeded && result.exitCode === 137;
 
     return {

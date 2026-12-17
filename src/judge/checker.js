@@ -1,5 +1,7 @@
-// 1. Makes two outputs comparable: \r\n -> \n, trailing spaces on each line removed,
-//    blank lines at the end removed. Spaces inside a line still matter.
+/**
+ * Makes two outputs comparable: \r\n -> \n, trailing spaces on each line removed,
+ * blank lines at the end removed. Spaces inside a line still matter.
+ */
 function normalizeOutput(text) {
     return text
         .replace(/\r\n?/g, "\n")

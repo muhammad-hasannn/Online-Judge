@@ -7,8 +7,7 @@ const {
 
 const router = express.Router();
 
-// 1. All public: there are no user accounts, so anyone can submit and browse.
-//    A rate limiter on POST / is planned for later.
+// All public: there are no user accounts, so anyone can submit and browse.
 router.get("/", handleListSubmissions);
 router.get("/:id", handleGetSubmission);
 router.post("/", handleCreateSubmission);

@@ -1,11 +1,15 @@
 const mongoose = require("mongoose");
 
-// 1. Problem schema: everything the problem page needs, plus the limits the judge uses.
-//    Sample and hidden tests are NOT stored here. They live as files in
-//    src/testcases/<code>/{sample,hidden}/{input,output}/N.txt
+/**
+ * Problem schema: everything the problem page needs, plus the limits the judge uses
+ * 
+ * Sample and hidden tests are NOT stored here. They live as files in
+ * src/testcases/<code>/{sample,hidden}/{input,output}/N.txt
+ */
+
 const problemSchema = new mongoose.Schema(
     {
-        // 2. Unique problem code (e.g. A101, AB101, SUM01). Also the name of its testcases folder.
+        // unique problem code (e.g. A101, AB101, SUM01). Also the name of its testcases folder.
         code: {
             type: String,
             required: [true, "Problem code is required"],
@@ -14,9 +18,7 @@ const problemSchema = new mongoose.Schema(
             uppercase: true,
             match: [/^[A-Z]{2}[0-9]{3}$/, "Problem code can only contain letters and digits"],
             maxlength: 20
-        },
-
-        // 3. Text fields shown on the problem page
+        },        
         title: {
             type: String,
             required: [true, "Title is required"],
@@ -33,7 +35,7 @@ const problemSchema = new mongoose.Schema(
             type: String,
             required: [true, "Statement is required"],
             trim: true
-        },
+        },        
         inputFormat: {
             type: String,
             required: [true, "Input format is required"],
@@ -50,7 +52,7 @@ const problemSchema = new mongoose.Schema(
             default: ""
         },
 
-        // 4. Limits used by the judge. Time is in milliseconds (matches child_process timeouts).
+        // limits used by the judge
         timeLimitMs: {
             type: Number,
             default: 1000,
@@ -64,7 +66,6 @@ const problemSchema = new mongoose.Schema(
             max: [1024, "Memory limit cannot exceed 1024 MB"]
         }
     },
-    // 5. Adds createdAt and updatedAt automatically ("Added" column in the problemset)
     { timestamps: true }
 );
 

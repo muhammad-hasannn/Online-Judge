@@ -1,4 +1,4 @@
-// 1. One place for verdict names, so the judge, the worker and the API never disagree.
+// One place for verdict names... so the judge, the worker and the API never disagree.
 const VERDICTS = Object.freeze({
     ACCEPTED: "Accepted",
     WRONG_ANSWER: "Wrong Answer",

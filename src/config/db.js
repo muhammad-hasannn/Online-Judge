@@ -1,7 +1,12 @@
 const mongoose = require("mongoose");
 const config = require("./env");
 
-// 1. Log connection events so problems are visible after the first connect
+/**
+ * these are listeners.
+ * they watch ongoing database health after the initial connection succeeds
+ * 
+ * and we're loging every connection event so problems are visible after the first connect
+ */
 mongoose.connection.on("disconnected", () => {
     console.warn("MongoDB disconnected");
 });
@@ -14,7 +19,7 @@ mongoose.connection.on("error", (err) => {
     console.error("MongoDB connection error:", err.message);
 });
 
-// 2. Connect once at startup. Throws on failure so the caller decides what to do
+
 async function connectDB() {
     await mongoose.connect(config.mongoUri, {
         serverSelectionTimeoutMS: 5000
@@ -27,7 +32,7 @@ async function connectDB() {
     console.log("MongoDB connected");
 }
 
-// 3. Close the connection cleanly when the server shuts down
+// close the connection cleanly when the server shuts down
 async function disconnectDB() {
     await mongoose.connection.close();
     console.log("MongoDB connection closed");

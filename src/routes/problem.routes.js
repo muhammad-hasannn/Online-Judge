@@ -9,11 +9,11 @@ const {
 
 const router = express.Router();
 
-// 1. Public: anyone can browse problems
+// Public: anyone can browse problems
 router.get("/", handleListProblems);
 router.get("/:code", handleGetProblem);
 
-// 2. Admin only. Auth runs BEFORE the upload so strangers cannot upload files.
+// Admin only. Auth runs BEFORE the upload so strangers cannot upload files.
 router.post("/", requireAdmin, uploadTestFiles, handleCreateProblem);
 
 module.exports = router;

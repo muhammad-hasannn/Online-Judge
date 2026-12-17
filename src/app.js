@@ -12,32 +12,32 @@ const handleNotFound = require("./middlewares/notFound.middleware");
 const handleError = require("./middlewares/error.middleware");
 
 
-// 1. app.js only builds the Express app. index.js starts it.
+// building the app
 const app = express();
 
-// CORS first, so even error responses carry the headers and the browser can read them
+
+/**
+ * CORS: cross-origin resource sharing
+ * a browser security mechanism that controls how web pagesnfrom one origin (domain, protocol, or port) can request
+ * resource from different origin...
+ * 
+ * we configure this manually because
+ * configuring CORS means telling your backend server which external frontend origins are allowed to access your API.
+ */
 app.use(cors({ origin: config.frontendOrigins }));
 
-// 2. Body parser. The limit is generous because admins will upload test files as JSON later.
+// middleware: tells your server to accept incoming JSON payloads and caps their maximum size at 5 mb
 app.use(express.json({ limit: "5mb" }));
 
-// 3. Temporary route to test the setup. Delete it once real routes exist.
-app.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
-});
 
-// 4. Actual routes
-
+// ACTUAL ROUTES
+app.use("/api/announcements", announcementRoutes);
+app.use("/api/problems", problemRoutes);
+app.use("/api/submissions", submissionRoutes);
 app.use("/api/admin", authRoutes);
 
-app.use("/api/problems", problemRoutes);
 
-app.use("/api/submissions", submissionRoutes);
-
-app.use("/api/announcements", announcementRoutes);
-
-
-// 5. Order matters: not-found handler after all routes, error handler last of all
+// not-found handler after all routes, error handler last of all (order matters)
 app.use(handleNotFound);
 app.use(handleError);
 

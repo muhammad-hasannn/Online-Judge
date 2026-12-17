@@ -15,7 +15,7 @@ async function readKind(code, kind) {
         throw err;
     }
 
-    // 1. Sort numerically so 10.txt comes after 2.txt
+    // sort numerically so 10.txt comes after 2.txt
     files = files.filter((f) => /^\d+\.txt$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b));
 
     const tests = [];
@@ -29,8 +29,10 @@ async function readKind(code, kind) {
     return tests;
 }
 
-// 2. Every test for a problem: samples first, then hidden. Only the judge uses this;
-//    no API endpoint may return what it reads.
+/**
+ * Every test for a problem: samples first, then hidden. Only the judge uses this;
+ * no API endpoint may return what it reads.
+ */
 async function loadTests(code) {
     const tests = [...(await readKind(code, "sample")), ...(await readKind(code, "hidden"))];
     if (tests.length === 0) {
