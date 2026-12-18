@@ -150,9 +150,39 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .verdict-warn { color: var(--warn); font-weight: bold; }
 .verdict-pending { color: var(--muted); }
 
+/* ---------- submit form, result, status (module 2) ---------- */
+.form-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.form-row > label { width: 100px; font-weight: bold; color: var(--heading); flex-shrink: 0; }
+.form-row-top { align-items: flex-start; }
+.form-field-wide { flex: 1; min-width: 260px; }
+.form-hint { color: var(--muted); font-size: 11px; }
+.source-box { width: 100%; font-family: Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.4; resize: vertical; tab-size: 4; }
+.form-actions { display: flex; gap: 8px; margin-left: 110px; }
+.form-error { border: 1px solid var(--bad); background: #fff0f0; color: var(--bad); padding: 6px 10px; margin: 0 0 10px 110px; border-radius: 3px; }
+.form-error ul { margin: 4px 0 0; padding-left: 18px; }
+.form-error-inline { color: var(--bad); font-size: 11px; }
+.filter-inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.filter-inline input { width: 190px; }
+
+.submission-summary > div { margin-bottom: 4px; }
+.verdict-big { font-size: 16px; margin-bottom: 8px !important; }
+.code-block { border: 1px solid var(--border); background: var(--grey); padding: 8px; overflow-x: auto; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-block { max-height: 360px; overflow-y: auto; }
+
+.info-list { margin: 0 0 10px; }
+.info-list div { display: flex; gap: 8px; }
+.info-list dt { width: 90px; color: var(--muted); }
+.info-list dd { margin: 0; font-weight: bold; }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.tab { border-bottom: none; border-radius: 3px 3px 0 0; background: var(--grey); padding: 5px 12px; }
+.tab.active { background: #fff; color: var(--heading); font-weight: bold; position: relative; top: 1px; }
+
 /* ---------- small screens ---------- */
 @media (max-width: 760px) {
   .columns { flex-direction: column; }
   .columns-side { width: 100%; }
   .search input { width: 140px; }
+  .form-row > label { width: 100%; }
+  .form-actions, .form-error { margin-left: 0; }
 }
