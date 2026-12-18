@@ -6,7 +6,8 @@ import Problem from "./pages/Problem.jsx";
 import Submit from "./pages/Submit.jsx";
 import SubmissionResult from "./pages/SubmissionResult.jsx";
 import Status from "./pages/Status.jsx";
-import ComingSoon from "./pages/ComingSoon.jsx";
+import AdminLogin from "./pages/AdminLogin.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -22,10 +23,9 @@ export default function App() {
         <Route path="status" element={<Status />} />
         <Route path="submissions/:id" element={<SubmissionResult />} />
 
-        {/* Module 3 */}
         <Route path="admin" element={<Navigate to="/admin/me" replace />} />
-        <Route path="admin/login" element={<ComingSoon title="Admin login" module={3} />} />
-        <Route path="admin/me" element={<ComingSoon title="Admin dashboard" module={3} />} />
+        <Route path="admin/login" element={<AdminLogin />} />
+        <Route path="admin/me" element={<AdminDashboard />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>
