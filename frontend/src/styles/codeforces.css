@@ -193,6 +193,24 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .file-help { background: var(--grey); border: 1px solid var(--border); padding: 8px 12px; margin-bottom: 12px; font-size: 12px; }
 .file-help code { background: #fff; border: 1px solid #ddd; padding: 0 3px; }
 
+/* ---------- admin: several problems at once ---------- */
+.problem-card { border: 1px solid var(--border); border-radius: 4px; margin-bottom: 14px; background: #fff; }
+.problem-card-published { border-color: var(--ok); }
+.problem-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--grey); border-bottom: 1px solid var(--border); padding: 6px 10px; font-weight: bold; color: var(--heading); }
+.problem-card-body { padding: 10px 12px 0; }
+.problem-card-published .problem-card-body { padding-bottom: 0; }
+.plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.status-badge { margin-left: 10px; font-size: 11px; font-weight: normal; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); background: #fff; color: var(--muted); }
+.status-published { color: var(--ok); border-color: var(--ok); }
+.status-failed { color: var(--bad); border-color: var(--bad); }
+.btn-danger { color: var(--bad); }
+.form-actions-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+
+
+
+
+
+
 /* ---------- small screens ---------- */
 @media (max-width: 760px) {
   .columns { flex-direction: column; }
