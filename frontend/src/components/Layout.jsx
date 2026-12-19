@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { isLoggedIn, PROBLEM_CODE_PATTERN } from "../lib/api.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
+import Logo from "./Logo.jsx";
 
 const MENU = [
   { to: "/", label: "Home", end: true },
@@ -31,7 +32,10 @@ export default function Layout() {
       <header className="site-header">
         <div className="site-header-top">
           <Link to="/" className="logo">
-            Online <span>Judge</span>
+            <Logo />
+            <span className="logo-text">
+              Online <span>Judge</span>
+            </span>
           </Link>
           <div className="header-links">
             {isLoggedIn() ? (

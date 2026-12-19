@@ -15,6 +15,9 @@
   --ok: #008000;
   --bad: #cc0000;
   --warn: #b45309;
+  --logo-yellow: #f5c000;
+  --logo-blue: #1b7fc4;
+  --logo-yellow-text: #e0a800; /* slightly deeper gold so the text is readable on white */
 }
 
 /* ---------- base ---------- */
@@ -47,8 +50,10 @@ pre { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 13p
 .site-main { flex: 1; padding: 14px 0 24px; }
 
 .site-header-top { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 0 8px; }
-.logo { font-size: 28px; font-weight: bold; color: var(--heading); letter-spacing: -0.5px; }
-.logo span { color: #c0392b; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-size: 28px; font-weight: bold; letter-spacing: -0.5px; }
+.logo-text { color: var(--logo-yellow-text); }
+.logo-text span { color: var(--logo-blue); }
+.logo:hover { text-decoration: none; }
 .logo:hover { text-decoration: none; }
 .header-links a { font-size: 12px; }
 
