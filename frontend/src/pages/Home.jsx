@@ -15,14 +15,14 @@ function introText(problems) {
 }
 
 function Post({ announcement }) {
-  const { title, createdAt, problems } = announcement;
+  const { title, createdAt, problems, text } = announcement;
   return (
     <article className="post">
       <h2 className="post-title">{title}</h2>
       <div className="post-meta">by admin, {formatDate(createdAt)}</div>
       {problems.length > 0 && (
         <div className="post-body">
-          <p>{introText(problems)}</p>
+          <p className="post-text">{text && text.trim() ? text : introText(problems)}</p>
           <ul>
             {problems.map((p) => (
               <li key={p.code}>

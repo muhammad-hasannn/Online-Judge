@@ -209,8 +209,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 
 
-
-
 /* ---------- small screens ---------- */
 @media (max-width: 760px) {
   .columns { flex-direction: column; }

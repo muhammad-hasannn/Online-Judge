@@ -33,6 +33,8 @@ export const LIMITS = Object.freeze({
     memoryLimitMB: { min: 16, max: 1024, default: 256 },
     titleChars: 150,
     topicChars: 80,
+    announcementTextChars: 1000,   // contract 1.1.0
+    announcementMaxProblems: 10,   // contract 1.1.0
 });
 
 export const PROBLEM_CODE_PATTERN = /^[A-Z]{2}[0-9]{3}$/;
@@ -229,7 +231,7 @@ export function getProblem(code, { signal } = {}) {
  * @param {File} inputsFile   .txt file with all test inputs
  * @param {File} outputsFile  .txt file with all expected outputs
  */
-export function createProblem(fields, inputsFile, outputsFile, { signal } = {}) {
+export function createProblem(fields, inputsFile, outputsFile, { signal, withAnnouncement = true } = {}) {
     const form = new FormData();
     const names = [
         "code", "title", "topic", "statement", "inputFormat", "outputFormat",
@@ -241,10 +243,27 @@ export function createProblem(fields, inputsFile, outputsFile, { signal } = {}) 
             form.append(name, String(value));
         }
     }
+    // Contract 1.1.0: "false" skips the automatic "1 Problem Added" post, so the caller can
+    // publish one announcement for the whole batch with createAnnouncement().
+    if (withAnnouncement === false) form.append("createAnnouncement", "false");
     form.append("inputs", inputsFile);
     form.append("outputs", outputsFile);
 
     return request("/api/problems", { method: "POST", formData: form, admin: true, signal });
+}
+
+/**
+ * POST /api/announcements (admin) -> { announcement }   (contract 1.1.0)
+ * One announcement for a batch of problems that already exist.
+ *
+ * @param {{ problemCodes: string[], text?: string }} body  1 to 10 codes; text is optional plain text (max 1000 chars)
+ */
+export function createAnnouncement({ problemCodes, text }, { signal } = {}) {
+    const json = {
+        problemCodes: (problemCodes || []).map((c) => String(c).trim().toUpperCase()),
+    };
+    if (text !== undefined && String(text).trim() !== "") json.text = String(text).trim();
+    return request("/api/announcements", { method: "POST", json, admin: true, signal });
 }
 
 /**

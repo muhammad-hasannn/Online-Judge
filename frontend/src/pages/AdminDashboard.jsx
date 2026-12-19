@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { createProblem, getMe, isLoggedIn, LIMITS, logout, validateProblemForm } from "../lib/api.js";
+import { createAnnouncement, createProblem, getMe, isLoggedIn, LIMITS, logout, validateProblemForm } from "../lib/api.js";
 import { formatDate } from "../lib/format.js";
 import useAsync from "../hooks/useAsync.js";
 import Roundbox from "../components/Roundbox.jsx";
@@ -12,7 +12,7 @@ const EMPTY = {
 };
 const FIELD_NAMES = Object.keys(EMPTY);
 const DRAFT_KEY = "oj_problem_drafts";
-const MAX_PROBLEMS = 10; // sensible cap for one batch
+const MAX_PROBLEMS = LIMITS.announcementMaxProblems; // one announcement can list at most this many problems
 
 // If the session expires mid-form, the text fields of the unsent problems are kept here
 // (files cannot be kept, so the admin chooses them again).
@@ -29,6 +29,25 @@ function saveDrafts(list) {
 }
 function clearDrafts() {
   try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+}
+
+// Problems that are already published but whose announcement was not posted yet
+// (for example the session expired in between). Kept so the batch can still be announced.
+const PENDING_ANNOUNCEMENT_KEY = "oj_pending_announcement";
+function readPendingAnnouncement() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(PENDING_ANNOUNCEMENT_KEY) || "null");
+    if (!v || !Array.isArray(v.codes) || v.codes.length === 0) return null;
+    return { codes: v.codes.map(String), text: typeof v.text === "string" ? v.text : "" };
+  } catch {
+    return null;
+  }
+}
+function savePendingAnnouncement(codes, text) {
+  try { sessionStorage.setItem(PENDING_ANNOUNCEMENT_KEY, JSON.stringify({ codes, text })); } catch { /* ignore */ }
+}
+function clearPendingAnnouncement() {
+  try { sessionStorage.removeItem(PENDING_ANNOUNCEMENT_KEY); } catch { /* ignore */ }
 }
 
 function hasContent(fields) {
@@ -53,6 +72,17 @@ function describeFailure(err) {
   else if (Object.keys(fieldErrors).length > 0) message = "Please fix the highlighted fields.";
   else message = err.message; // 400 without details: shown as the server wrote it
   return { fieldErrors, message: [message, ...extra].join(" ") };
+}
+
+function describeAnnouncementFailure(err) {
+  const details = err.details || [];
+  const textError = (details.find((d) => d.field === "text") || {}).message || "";
+  let message;
+  if (err.kind === "network") message = "Cannot reach the server. Please try again.";
+  else if (err.status >= 500) message = "Something went wrong on our side. Please try again.";
+  else if (details.length > 0) message = details.map((d) => d.message).join(" ");
+  else message = err.message;
+  return { textError, message };
 }
 
 function Field({ label, htmlFor, error, hint, children }) {
@@ -84,9 +114,11 @@ function ProblemCard({ card, index, disabled, onField, onFile, onRemove }) {
             <span className={`status-badge status-${status}`}>{STATUS_LABEL[status]}</span>
           )}
         </span>
-        <button type="button" className="btn btn-danger" onClick={onRemove} disabled={disabled}>
-          {published ? "Remove from list" : "Delete"}
-        </button>
+        {!published && (
+          <button type="button" className="btn btn-danger" onClick={onRemove} disabled={disabled}>
+            Delete
+          </button>
+        )}
       </div>
 
       {published ? (
@@ -193,18 +225,37 @@ function AddProblemsForm() {
       result: null,
     };
   }
-
-  const [hadDraft] = useState(() => readDrafts().length > 0);
-  const [cards, setCards] = useState(() => {
+  function cardsFromDrafts() {
     const drafts = readDrafts();
     return (drafts.length > 0 ? drafts : [{}]).map((fields) => newCard(fields));
-  });
+  }
+
+  const [restored] = useState(readPendingAnnouncement); // problems published earlier, announcement still missing
+  const [hadDraft] = useState(() => readDrafts().length > 0);
+  const [cards, setCards] = useState(cardsFromDrafts);
+  const [announcementText, setAnnouncementText] = useState(restored ? restored.text : "");
+  const [textError, setTextError] = useState("");
+  // status: idle | sending | failed | sent. `codes` is only set for a restored batch.
+  const [announcement, setAnnouncement] = useState(() =>
+    restored
+      ? {
+          status: "failed",
+          codes: restored.codes,
+          result: null,
+          message: "These problems were published, but their announcement was not posted yet.",
+        }
+      : { status: "idle", codes: null, result: null, message: "" }
+  );
   const [topError, setTopError] = useState("");
   const [publishing, setPublishing] = useState(false);
 
   const publishedCount = cards.filter((c) => c.status === "published").length;
   const pendingCount = cards.length - publishedCount;
   const allPublished = cards.length > 0 && pendingCount === 0;
+  const sending = announcement.status === "sending";
+  const busy = publishing || sending;
+  const sent = announcement.status === "sent";
+  const restoredMode = announcement.codes !== null && !sent;
 
   function updateCard(uid, patch) {
     setCards((list) => list.map((c) => (c.uid === uid ? { ...c, ...patch } : c)));
@@ -223,7 +274,7 @@ function AddProblemsForm() {
   }
   function removeCard(uid) {
     const card = cards.find((c) => c.uid === uid);
-    const needsConfirm = card && card.status !== "published" && (hasContent(card.fields) || card.inputsFile || card.outputsFile);
+    const needsConfirm = card && (hasContent(card.fields) || card.inputsFile || card.outputsFile);
     if (needsConfirm && !window.confirm("Delete this problem? What you typed will be lost.")) return;
     // never leave the page without a box: removing the last one gives a fresh empty box
     setCards((list) => {
@@ -232,13 +283,40 @@ function AddProblemsForm() {
     });
   }
   function startNewBatch() {
-    setCards([newCard()]);
+    setCards(cardsFromDrafts());
+    setAnnouncementText("");
+    setTextError("");
     setTopError("");
+    setAnnouncement({ status: "idle", codes: null, result: null, message: "" });
+    clearPendingAnnouncement();
+  }
+
+  // One announcement for the whole batch (the problems already exist on the server).
+  async function postAnnouncement(codes) {
+    const text = announcementText.trim();
+    setTextError("");
+    setAnnouncement((a) => ({ ...a, status: "sending", message: "" }));
+    try {
+      const result = await createAnnouncement({ problemCodes: codes, text });
+      clearPendingAnnouncement();
+      clearDrafts();
+      setAnnouncement({ status: "sent", codes: null, result, message: "" });
+    } catch (err) {
+      if (err.status === 401) {
+        // api.js already deleted the token. Remember what still has to be announced.
+        savePendingAnnouncement(codes, text);
+        navigate("/admin/login", { replace: true, state: { expired: true } });
+        return;
+      }
+      const failure = describeAnnouncementFailure(err);
+      setTextError(failure.textError);
+      setAnnouncement((a) => ({ ...a, status: "failed", message: failure.message }));
+    }
   }
 
   async function handlePublish(event) {
     event.preventDefault();
-    if (publishing) return;
+    if (busy) return;
     setTopError("");
 
     const pending = cards.filter((c) => c.status !== "published");
@@ -266,22 +344,26 @@ function AddProblemsForm() {
       return;
     }
 
-    // Step 2: publish one by one, in order. Each request is all-or-nothing on the server.
+    // Step 2: publish one by one, in order, WITHOUT the automatic announcement.
+    // Each request is all-or-nothing on the server.
     setPublishing(true);
-    const done = new Set();
+    const doneCodes = new Map(); // uid -> code, for problems published in this run
     let failed = 0;
     let stoppedEarly = false;
     for (const card of pending) {
       const sent = sentByUid.get(card.uid);
       updateCard(card.uid, { status: "publishing", errors: {}, message: "" });
       try {
-        const result = await createProblem(sent, card.inputsFile, card.outputsFile);
-        done.add(card.uid);
+        const result = await createProblem(sent, card.inputsFile, card.outputsFile, { withAnnouncement: false });
+        doneCodes.set(card.uid, result.problem.code);
         updateCard(card.uid, { status: "published", result });
       } catch (err) {
         if (err.status === 401) {
-          // api.js already deleted the token. Keep the text of everything not yet published.
-          saveDrafts(pending.filter((c) => !done.has(c.uid)).map((c) => sentByUid.get(c.uid)));
+          // api.js already deleted the token. Keep the unsent text, and remember what is already live.
+          saveDrafts(pending.filter((c) => !doneCodes.has(c.uid)).map((c) => sentByUid.get(c.uid)));
+          const live = cards.filter((c) => c.status === "published").map((c) => c.result.problem.code);
+          const codes = [...live, ...doneCodes.values()];
+          if (codes.length > 0) savePendingAnnouncement(codes, announcementText.trim());
           navigate("/admin/login", { replace: true, state: { expired: true } });
           return;
         }
@@ -298,13 +380,61 @@ function AddProblemsForm() {
     }
     setPublishing(false);
 
-    if (failed === 0) {
-      clearDrafts();
+    if (failed === 0 && !stoppedEarly) {
+      // Everything is live: post the single announcement for the whole batch, in form order.
+      const codes = cards.map((c) => doneCodes.get(c.uid) ?? c.result.problem.code);
+      await postAnnouncement(codes);
     } else if (stoppedEarly) {
-      setTopError("Publishing stopped because of a connection or server problem. Problems already published are kept; click Publish again to retry the rest.");
+      setTopError("Publishing stopped because of a connection or server problem. Problems already published are kept; click Publish again to retry the rest. The announcement is posted once all of them are published.");
     } else {
-      setTopError(`${failed} problem${failed === 1 ? "" : "s"} could not be published. Fix the highlighted fields and click Publish again; published problems will not be sent twice.`);
+      setTopError(`${failed} problem${failed === 1 ? "" : "s"} could not be published. Fix the highlighted fields and click Publish again; published problems will not be sent twice. The announcement is posted once all of them are published.`);
     }
+  }
+
+  const publishedCodes = cards.filter((c) => c.status === "published").map((c) => c.result.problem.code);
+  const messageBox = (
+    <Field
+      label="Announcement message (optional)"
+      htmlFor="announcement-text"
+      error={textError}
+      hint={`Shown on the home page with the announcement for this batch. Plain text, max ${LIMITS.announcementTextChars} characters. Leave empty to use the standard wording.`}
+    >
+      <textarea id="announcement-text" rows={4} value={announcementText} maxLength={LIMITS.announcementTextChars}
+        disabled={busy} onChange={(e) => setAnnouncementText(e.target.value)} />
+      <div className="form-hint">{announcementText.length} / {LIMITS.announcementTextChars}</div>
+    </Field>
+  );
+
+  if (sent) {
+    return (
+      <Roundbox title="Add problems">
+        <div className="success-box" role="status">
+          Published. The announcement &ldquo;{announcement.result.announcement.title}&rdquo; is now on the home page.{" "}
+          <Link to="/">See the announcements</Link> &middot;{" "}
+          <button type="button" className="btn" onClick={startNewBatch}>Add more problems</button>
+        </div>
+      </Roundbox>
+    );
+  }
+
+  if (restoredMode) {
+    return (
+      <Roundbox title="Announcement">
+        <p>
+          Already published: <strong>{announcement.codes.join(", ")}</strong>. {announcement.message}
+        </p>
+        {messageBox}
+        {announcement.status === "failed" && textError === "" && announcement.message && (
+          <div className="form-hint">Post it now, or skip it if you do not want an announcement.</div>
+        )}
+        <div className="form-actions-row">
+          <button type="button" className="btn btn-primary" disabled={sending} onClick={() => postAnnouncement(announcement.codes)}>
+            {sending ? "Posting..." : "Post announcement"}
+          </button>
+          <button type="button" className="btn" disabled={sending} onClick={startNewBatch}>Skip announcement</button>
+        </div>
+      </Roundbox>
+    );
   }
 
   return (
@@ -313,47 +443,50 @@ function AddProblemsForm() {
         <div className="form-hint">Your text was restored after the session expired. Choose the files again for each problem.</div>
       )}
 
-      {allPublished && (
-        <div className="success-box" role="status">
-          {publishedCount} problem{publishedCount === 1 ? "" : "s"} published. <Link to="/">See the announcements</Link>{" "}
-          &middot; <button type="button" className="btn" onClick={startNewBatch}>Add more problems</button>
-        </div>
-      )}
-
       <form className="admin-form" onSubmit={handlePublish} noValidate>
         {cards.map((card, index) => (
           <ProblemCard
             key={card.uid}
             card={card}
             index={index}
-            disabled={publishing}
+            disabled={busy}
             onField={(name, value) => setField(card.uid, name, value)}
             onFile={(name, file) => updateCard(card.uid, { [name]: file })}
             onRemove={() => removeCard(card.uid)}
           />
         ))}
 
-        {!allPublished && (
-          <div className="form-actions-row">
-            <button type="button" className="btn" onClick={addCard} disabled={publishing || cards.length >= MAX_PROBLEMS}>
-              + Add one more problem
-            </button>
-            {cards.length >= MAX_PROBLEMS && <span className="form-hint">Maximum {MAX_PROBLEMS} problems at a time.</span>}
+        <div className="form-actions-row">
+          <button type="button" className="btn" onClick={addCard} disabled={busy || cards.length >= MAX_PROBLEMS}>
+            + Add one more problem
+          </button>
+          {cards.length >= MAX_PROBLEMS && <span className="form-hint">Maximum {MAX_PROBLEMS} problems at a time.</span>}
+        </div>
+
+        <div className="announcement-box">
+          <div className="announcement-box-title">Announcement for this batch</div>
+          {messageBox}
+          <div className="form-hint">
+            One announcement is posted for all the problems above once every one of them is published.
+          </div>
+        </div>
+
+        {topError && <div className="form-error form-error-flat" role="alert">{topError}</div>}
+        {announcement.status === "failed" && announcement.message && (
+          <div className="form-error form-error-flat" role="alert">
+            The problems are published, but the announcement could not be posted. {announcement.message}
           </div>
         )}
 
-        {topError && (
-          <div className="form-error form-error-flat" role="alert">{topError}</div>
-        )}
-
-        {!allPublished && (
-          <button type="submit" className="btn btn-primary" disabled={publishing}>
+        {allPublished ? (
+          <button type="button" className="btn btn-primary" disabled={sending} onClick={() => postAnnouncement(publishedCodes)}>
+            {sending ? "Posting announcement..." : announcement.status === "failed" ? "Retry announcement" : "Post announcement"}
+          </button>
+        ) : (
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {publishing ? "Publishing..." : `Publish ${pendingCount} problem${pendingCount === 1 ? "" : "s"}`}
           </button>
         )}
-        <div className="form-hint" style={{ marginTop: 6 }}>
-          Each problem is published separately and gets its own announcement on the home page.
-        </div>
       </form>
     </Roundbox>
   );
