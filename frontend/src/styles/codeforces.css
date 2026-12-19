@@ -191,6 +191,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .field-row { display: flex; gap: 14px; flex-wrap: wrap; }
 .field-row .field { min-width: 220px; }
 .field-error { color: var(--bad); font-size: 11px; margin-top: 2px; }
+.required::after { content: " *"; color: var(--bad); font-weight: bold; }
+.required-note { color: var(--muted); font-size: 11px; margin: 0 0 10px; }
+.required-note b { color: var(--bad); }
 .form-error-flat { margin: 0 0 10px; }
 .admin-form { max-width: 760px; }
 .admin-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }

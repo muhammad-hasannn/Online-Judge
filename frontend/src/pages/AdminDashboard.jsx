@@ -85,10 +85,11 @@ function describeAnnouncementFailure(err) {
   return { textError, message };
 }
 
-function Field({ label, htmlFor, error, hint, children }) {
+// `required` only adds the red asterisk to the label (visual hint). Real checking is validateProblemForm + the server.
+function Field({ label, htmlFor, error, hint, required = false, children }) {
   return (
     <div className="field">
-      <label htmlFor={htmlFor}>{label}</label>
+      <label htmlFor={htmlFor} className={required ? "required" : undefined}>{label}</label>
       {children}
       {hint && <div className="form-hint">{hint}</div>}
       {error && <div className="field-error">{error}</div>}
@@ -136,32 +137,32 @@ function ProblemCard({ card, index, disabled, onField, onFile, onRemove }) {
           )}
           <fieldset className="plain-fieldset" disabled={disabled}>
             <div className="field-row">
-              <Field label="Problem code" htmlFor={id("code")} error={errors.code} hint="Two letters + three digits, e.g. AB107">
+              <Field required label="Problem code" htmlFor={id("code")} error={errors.code} hint="Two letters + three digits, e.g. AB107">
                 <input id={id("code")} type="text" value={fields.code} maxLength={5} autoComplete="off"
                   onChange={(e) => onField("code", e.target.value)} />
               </Field>
-              <Field label="Topic" htmlFor={id("topic")} error={errors.topic}>
+              <Field required label="Topic" htmlFor={id("topic")} error={errors.topic}>
                 <input id={id("topic")} type="text" value={fields.topic} maxLength={LIMITS.topicChars}
                   onChange={(e) => onField("topic", e.target.value)} />
               </Field>
             </div>
 
-            <Field label="Title" htmlFor={id("title")} error={errors.title}>
+            <Field required label="Title" htmlFor={id("title")} error={errors.title}>
               <input id={id("title")} type="text" value={fields.title} maxLength={LIMITS.titleChars}
                 onChange={(e) => onField("title", e.target.value)} />
             </Field>
 
-            <Field label="Statement" htmlFor={id("statement")} error={errors.statement} hint="Plain text, not Markdown or HTML.">
+            <Field required label="Statement" htmlFor={id("statement")} error={errors.statement} hint="Plain text, not Markdown or HTML.">
               <textarea id={id("statement")} rows={7} value={fields.statement}
                 onChange={(e) => onField("statement", e.target.value)} />
             </Field>
 
-            <Field label="Input format" htmlFor={id("inputFormat")} error={errors.inputFormat}>
+            <Field required label="Input format" htmlFor={id("inputFormat")} error={errors.inputFormat}>
               <textarea id={id("inputFormat")} rows={3} value={fields.inputFormat}
                 onChange={(e) => onField("inputFormat", e.target.value)} />
             </Field>
 
-            <Field label="Output format" htmlFor={id("outputFormat")} error={errors.outputFormat}>
+            <Field required label="Output format" htmlFor={id("outputFormat")} error={errors.outputFormat}>
               <textarea id={id("outputFormat")} rows={3} value={fields.outputFormat}
                 onChange={(e) => onField("outputFormat", e.target.value)} />
             </Field>
@@ -193,11 +194,11 @@ function ProblemCard({ card, index, disabled, onField, onFile, onRemove }) {
             </div>
 
             <div className="field-row">
-              <Field label="Inputs file (.txt)" htmlFor={id("inputs")} error={errors.inputs}>
+              <Field required label="Inputs file (.txt)" htmlFor={id("inputs")} error={errors.inputs}>
                 <input id={id("inputs")} type="file" accept=".txt,text/plain"
                   onChange={(e) => onFile("inputsFile", e.target.files[0] || null)} />
               </Field>
-              <Field label="Outputs file (.txt)" htmlFor={id("outputs")} error={errors.outputs}>
+              <Field required label="Outputs file (.txt)" htmlFor={id("outputs")} error={errors.outputs}>
                 <input id={id("outputs")} type="file" accept=".txt,text/plain"
                   onChange={(e) => onFile("outputsFile", e.target.files[0] || null)} />
               </Field>
@@ -444,6 +445,8 @@ function AddProblemsForm() {
       )}
 
       <form className="admin-form" onSubmit={handlePublish} noValidate>
+        <p className="required-note"><b>*</b> Required field</p>
+
         {cards.map((card, index) => (
           <ProblemCard
             key={card.uid}
