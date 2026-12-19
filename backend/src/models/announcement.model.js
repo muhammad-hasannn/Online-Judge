@@ -20,6 +20,14 @@ const announcementSchema = new mongoose.Schema(
             trim: true
         },
 
+        // optional message written by the admin, plain text. Old posts have none.
+        text: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 1000
+        },
+
         /**
          * The problems in this batch. Stored as references, so the home page always
          * shows current code/title/topic via populate().

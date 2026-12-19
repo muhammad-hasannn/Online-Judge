@@ -36,6 +36,12 @@ function toPublicProblem(doc) {
 const handleCreateProblem = async (req, res) => {
     const body = req.body || {};
 
+    // Optional flag: only the exact text "false" (any case, trimmed) skips the announcement
+    const createAnnouncement = !(
+        typeof body.createAnnouncement === "string" &&
+        body.createAnnouncement.trim().toLowerCase() === "false"
+    );
+
     // Code must already be in the exact format. Lowercase is rejected, not fixed.
     const code = typeof body.code === "string" ? body.code.trim() : "";
     if (!CODE_PATTERN.test(code)) {
@@ -76,13 +82,17 @@ const handleCreateProblem = async (req, res) => {
     await writeTestcaseFolder(code, inputs, outputs);
 
     let problemSaved = false;
-    let announcement;
+    let announcement = null;
     try {
         await problem.save();
         problemSaved = true;
 
-        const title = "1 Problem Added";
-        announcement = await Announcement.create({ title, problems: [problem._id] });
+        
+        if (createAnnouncement) {
+            const title = "1 Problem Added";
+            announcement = await Announcement.create({ title, problems: [problem._id] });
+        }
+
     } catch (err) {
         if (problemSaved) await Problem.deleteOne({ _id: problem._id });
         await removeTestcaseFolder(code);
@@ -96,7 +106,9 @@ const handleCreateProblem = async (req, res) => {
             samples: SAMPLE_COUNT,
             hidden: inputs.length - SAMPLE_COUNT
         },
-        announcement: { id: announcement._id, title: announcement.title }
+        announcement: announcement
+            ? { id: announcement._id, title: announcement.title }
+            : null
     });
 };
 
